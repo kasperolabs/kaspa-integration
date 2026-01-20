@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaspa Wallet Connect Example</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 {
+            color: #70c7ba;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        .subtitle {
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .wallet-btn {
+            width: 100%;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+        .wallet-btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.1);
+            border-color: #70c7ba;
+        }
+        .wallet-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .wallet-btn .icon {
+            font-size: 24px;
+        }
+        .wallet-btn .status {
+            margin-left: auto;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+        .wallet-btn .status.available {
+            background: rgba(74, 222, 128, 0.2);
+            color: #4ade80;
+        }
+        .wallet-btn .status.unavailable {
+            background: rgba(255,255,255,0.1);
+            color: #888;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            display: none;
+        }
+        .result.show { display: block; }
+        .result h3 {
+            color: #70c7ba;
+            margin-bottom: 10px;
+        }
+        .result .address {
+            font-family: monospace;
+            font-size: 12px;
+            word-break: break-all;
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 6px;
+        }
+        .disconnect-btn {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #ef4444;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .error {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 10px;
+            color: #ef4444;
+            display: none;
+        }
+        .error.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Connect Kaspa Wallet</h1>
+        <p class="subtitle">Choose a wallet to connect</p>
+
+        <button class="wallet-btn" id="kaswareBtn">
+            <span class="icon">🟠</span>
+            <span>Kasware</span>
+            <span class="status" id="kaswareStatus">Checking...</span>
+        </button>
+
+        <button class="wallet-btn" id="kastleBtn">
+            <span class="icon">🏰</span>
+            <span>Kastle</span>
+            <span class="status" id="kastleStatus">Checking...</span>
+        </button>
+
+        <button class="wallet-btn" id="okxBtn">
+            <span class="icon">⚫</span>
+            <span>OKX (Kaspa)</span>
+            <span class="status" id="okxStatus">Checking...</span>
+        </button>
+
+        <button class="wallet-btn" id="safepalBtn">
+            <span class="icon">🟣</span>
+            <span>SafePal (Kaspa)</span>
+            <span class="status" id="safepalStatus">Checking...</span>
+        </button>
+
+        <div class="result" id="result">
+            <h3>✅ Connected!</h3>
+            <p style="margin-bottom: 10px; color: #888;">Your Kaspa address:</p>
+            <div class="address" id="addressDisplay"></div>
+            <button class="disconnect-btn" id="disconnectBtn">Disconnect</button>
+        </div>
+
+        <div class="error" id="error"></div>
+    </div>
+
+    <script>
+        // Wallet configurations
+        const wallets = {
+            kasware: {
+                name: 'Kasware',
+                detect: () => typeof window.kasware !== 'undefined',
+                connect: async () => {
+                    const accounts = await window.kasware.requestAccounts();
+                    return accounts[0];
+                },
+                disconnect: async () => {
+                    // Kasware doesn't have explicit disconnect
+                }
+            },
+            kastle: {
+                name: 'Kastle',
+                detect: () => typeof window.kastle !== 'undefined',
+                connect: async () => {
+                    await window.kastle.connect();
+                    return await window.kastle.getAccount();
+                },
+                disconnect: async () => {
+                    await window.kastle.disconnect();
+                }
+            },
+            okx: {
+                name: 'OKX',
+                detect: () => typeof window.okxwallet?.kaspa !== 'undefined',
+                connect: async () => {
+                    const result = await window.okxwallet.kaspa.connect();
+                    return result.address;
+                },
+                disconnect: async () => {
+                    await window.okxwallet.kaspa.disconnect();
+                }
+            },
+            safepal: {
+                name: 'SafePal',
+                detect: () => typeof window.safepal?.kaspa !== 'undefined',
+                connect: async () => {
+                    await window.safepal.kaspa.connect();
+                    return await window.safepal.kaspa.getAccount();
+                },
+                disconnect: async () => {
+                    await window.safepal.kaspa.disconnect();
+                }
+            }
+        };
+
+        let connectedWallet = null;
+
+        // Check wallet availability
+        function checkWallets() {
+            for (const [id, wallet] of Object.entries(wallets)) {
+                const btn = document.getElementById(`${id}Btn`);
+                const status = document.getElementById(`${id}Status`);
+                const available = wallet.detect();
+                
+                btn.disabled = !available;
+                status.textContent = available ? 'Available' : 'Not installed';
+                status.className = `status ${available ? 'available' : 'unavailable'}`;
+            }
+        }
+
+        // Connect to wallet
+        async function connectWallet(walletId) {
+            const wallet = wallets[walletId];
+            const errorEl = document.getElementById('error');
+            const resultEl = document.getElementById('result');
+            
+            errorEl.classList.remove('show');
+            
+            try {
+                const address = await wallet.connect();
+                connectedWallet = walletId;
+                
+                document.getElementById('addressDisplay').textContent = address;
+                resultEl.classList.add('show');
+                
+                // Disable all buttons except connected one
+                for (const id of Object.keys(wallets)) {
+                    document.getElementById(`${id}Btn`).disabled = true;
+                }
+            } catch (err) {
+                errorEl.textContent = `Error: ${err.message || 'Connection rejected'}`;
+                errorEl.classList.add('show');
+            }
+        }
+
+        // Disconnect
+        async function disconnect() {
+            if (connectedWallet && wallets[connectedWallet].disconnect) {
+                try {
+                    await wallets[connectedWallet].disconnect();
+                } catch (e) {
+                    // Ignore disconnect errors
+                }
+            }
+            
+            connectedWallet = null;
+            document.getElementById('result').classList.remove('show');
+            checkWallets();
+        }
+
+        // Setup event listeners
+        document.getElementById('kaswareBtn').addEventListener('click', () => connectWallet('kasware'));
+        document.getElementById('kastleBtn').addEventListener('click', () => connectWallet('kastle'));
+        document.getElementById('okxBtn').addEventListener('click', () => connectWallet('okx'));
+        document.getElementById('safepalBtn').addEventListener('click', () => connectWallet('safepal'));
+        document.getElementById('disconnectBtn').addEventListener('click', disconnect);
+
+        // Initial check (with delay for extension injection)
+        setTimeout(checkWallets, 500);
+    </script>
+</body>
+</html>

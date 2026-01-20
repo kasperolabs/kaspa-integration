@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaspa Payment Example</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 450px;
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 {
+            color: #70c7ba;
+            margin-bottom: 5px;
+            font-size: 24px;
+        }
+        .subtitle {
+            color: #888;
+            margin-bottom: 25px;
+        }
+        .product {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .product-icon {
+            font-size: 40px;
+        }
+        .product-info h3 {
+            margin-bottom: 5px;
+        }
+        .product-price {
+            color: #70c7ba;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #888;
+            font-size: 14px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 14px;
+            font-family: monospace;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #70c7ba;
+        }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 10px;
+        }
+        .btn-primary {
+            background: #70c7ba;
+            color: #1a1a2e;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #5db3a6;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255,255,255,0.15);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+        .status.show { display: block; }
+        .status.success {
+            background: rgba(74, 222, 128, 0.1);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            color: #4ade80;
+        }
+        .status.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+        .status.pending {
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            color: #fbbf24;
+        }
+        .txid {
+            font-family: monospace;
+            font-size: 11px;
+            word-break: break-all;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 6px;
+        }
+        .wallet-info {
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .wallet-info.show { display: block; }
+        .wallet-info .label {
+            color: #888;
+            font-size: 12px;
+        }
+        .wallet-info .address {
+            font-family: monospace;
+            font-size: 12px;
+            color: #70c7ba;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💸 Kaspa Payment</h1>
+        <p class="subtitle">Example merchant checkout</p>
+
+        <!-- Product -->
+        <div class="product">
+            <span class="product-icon">☕</span>
+            <div class="product-info">
+                <h3>Premium Coffee</h3>
+                <div class="product-price">5 KAS</div>
+            </div>
+        </div>
+
+        <!-- Wallet Connection -->
+        <div class="wallet-info" id="walletInfo">
+            <span class="label">Connected wallet:</span>
+            <div class="address" id="connectedAddress"></div>
+        </div>
+
+        <!-- Payment Form -->
+        <div class="form-group">
+            <label>Merchant Address (recipient)</label>
+            <input type="text" id="merchantAddress" 
+                   value="kaspa:qrxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                   placeholder="kaspa:qr...">
+        </div>
+
+        <div class="form-group">
+            <label>Amount (KAS)</label>
+            <input type="text" id="amount" value="5" placeholder="Amount in KAS">
+        </div>
+
+        <!-- Buttons -->
+        <button class="btn btn-secondary" id="connectBtn">
+            Connect Wallet
+        </button>
+        
+        <button class="btn btn-primary" id="payBtn" disabled>
+            Pay 5 KAS
+        </button>
+
+        <!-- Status -->
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        let connectedAddress = null;
+        let activeWallet = null;
+
+        // Detect available wallet
+        function detectWallet() {
+            if (window.kasware) return { name: 'kasware', provider: window.kasware };
+            if (window.kastle) return { name: 'kastle', provider: window.kastle };
+            if (window.okxwallet?.kaspa) return { name: 'okx', provider: window.okxwallet.kaspa };
+            if (window.safepal?.kaspa) return { name: 'safepal', provider: window.safepal.kaspa };
+            return null;
+        }
+
+        // Connect wallet
+        async function connect() {
+            const wallet = detectWallet();
+            if (!wallet) {
+                showStatus('No Kaspa wallet detected. Please install Kasware or Kastle.', 'error');
+                return;
+            }
+
+            try {
+                showStatus('Connecting...', 'pending');
+                
+                let address;
+                if (wallet.name === 'kasware') {
+                    const accounts = await wallet.provider.requestAccounts();
+                    address = accounts[0];
+                } else if (wallet.name === 'kastle') {
+                    await wallet.provider.connect();
+                    address = await wallet.provider.getAccount();
+                } else {
+                    const result = await wallet.provider.connect();
+                    address = result.address || await wallet.provider.getAccount();
+                }
+
+                connectedAddress = address;
+                activeWallet = wallet;
+                
+                document.getElementById('connectedAddress').textContent = address;
+                document.getElementById('walletInfo').classList.add('show');
+                document.getElementById('connectBtn').textContent = 'Connected ✓';
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('payBtn').disabled = false;
+                
+                hideStatus();
+            } catch (err) {
+                showStatus(`Connection failed: ${err.message}`, 'error');
+            }
+        }
+
+        // Send payment
+        async function pay() {
+            if (!activeWallet || !connectedAddress) {
+                showStatus('Please connect wallet first', 'error');
+                return;
+            }
+
+            const to = document.getElementById('merchantAddress').value.trim();
+            const amount = document.getElementById('amount').value.trim();
+
+            if (!to.startsWith('kaspa:')) {
+                showStatus('Invalid merchant address', 'error');
+                return;
+            }
+
+            if (!amount || isNaN(parseFloat(amount))) {
+                showStatus('Invalid amount', 'error');
+                return;
+            }
+
+            try {
+                showStatus('Confirming in wallet...', 'pending');
+                document.getElementById('payBtn').disabled = true;
+
+                let txid;
+                
+                if (activeWallet.name === 'kasware') {
+                    // Kasware uses sendKaspa
+                    const result = await activeWallet.provider.sendKaspa(to, amount);
+                    txid = result;
+                } else if (activeWallet.name === 'kastle') {
+                    // Kastle uses sendKaspa
+                    const result = await activeWallet.provider.sendKaspa({ to, amount });
+                    txid = result.txid || result;
+                } else {
+                    // Generic pattern
+                    const result = await activeWallet.provider.sendKaspa({ to, amount });
+                    txid = result.txid || result;
+                }
+
+                showStatus(`
+                    <strong>Payment successful!</strong>
+                    <div class="txid">TX: ${txid}</div>
+                `, 'success');
+            } catch (err) {
+                showStatus(`Payment failed: ${err.message}`, 'error');
+                document.getElementById('payBtn').disabled = false;
+            }
+        }
+
+        // Status helpers
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.innerHTML = message;
+            status.className = `status show ${type}`;
+        }
+
+        function hideStatus() {
+            document.getElementById('status').classList.remove('show');
+        }
+
+        // Update button text when amount changes
+        document.getElementById('amount').addEventListener('input', (e) => {
+            const amount = e.target.value || '0';
+            document.getElementById('payBtn').textContent = `Pay ${amount} KAS`;
+        });
+
+        // Event listeners
+        document.getElementById('connectBtn').addEventListener('click', connect);
+        document.getElementById('payBtn').addEventListener('click', pay);
+
+        // Initial wallet check
+        setTimeout(() => {
+            const wallet = detectWallet();
+            if (wallet) {
+                document.getElementById('connectBtn').textContent = `Connect ${wallet.name.charAt(0).toUpperCase() + wallet.name.slice(1)}`;
+            } else {
+                document.getElementById('connectBtn').textContent = 'No Wallet Found';
+                document.getElementById('connectBtn').disabled = true;
+            }
+        }, 500);
+    </script>
+</body>
+</html>
